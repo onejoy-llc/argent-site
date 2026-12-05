@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>店舗管理画面</title>
+<style>
+:root{--bk:#0a0a0a;--ink:#1b1b1d;--gray:#6d6d72;--line:#dcdce0;--bg:#f3f3f5;--card:#fff;--ok:#1f7a4d;--ng:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--bk);background:var(--bk);color:#fff;padding:9px 20px;border-radius:3px;letter-spacing:.08em}
+.btn:hover{background:#333}
+.btn.sub{background:#fff;color:var(--bk)}
+.btn.sub:hover{background:#eee}
+.btn.sm{padding:4px 12px;font-size:12px}
+.btn.ng{border-color:var(--ng);color:var(--ng);background:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:3px;padding:9px 11px;background:#fff}
+textarea{min-height:96px;resize:vertical;line-height:1.8}
+input:focus,textarea:focus{outline:2px solid #999;outline-offset:1px}
+label.f{display:block;margin-bottom:16px}
+label.f>span{display:block;font-size:12px;color:var(--gray);margin-bottom:4px;letter-spacing:.06em}
+label.c{display:inline-flex;align-items:center;gap:8px;margin:0 20px 14px 0}
+label.c input{width:18px;height:18px}
+.hint{font-size:12px;color:var(--gray);margin:-8px 0 16px}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bk)}
+#login form{width:min(380px,100%);background:#fff;padding:36px 30px;border-radius:4px}
+#login h1{font:400 22px/1.4 "Times New Roman",serif;letter-spacing:.24em;margin:0 0 4px;text-align:center}
+#login p.s{text-align:center;color:var(--gray);font-size:12px;margin:0 0 26px}
+#login .btn{width:100%;margin-top:6px}
+.msg{font-size:13px;min-height:1.7em;margin:10px 0 0}
+.msg.ng{color:var(--ng)}.msg.ok{color:var(--ok)}
+
+/* app */
+#app{display:none}
+header{position:sticky;top:0;z-index:10;background:var(--bk);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+header h1{font:400 17px/1.4 "Times New Roman",serif;letter-spacing:.2em;margin:0;flex:1;min-width:140px}
+header h1 small{display:block;font:11px/1.4 sans-serif;letter-spacing:.06em;color:#aaa}
+header a{color:#fff;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+header .btn{border-color:#fff;background:#fff;color:var(--bk)}
+header .btn.sub{background:transparent;color:#fff}
+#state{font-size:12px;color:#bbb;min-width:8em;text-align:right}
+#state.dirty{color:#ffd27a}
+.banner{background:#fff4d6;color:#6b4b00;padding:8px 18px;font-size:13px;display:none}
+.wrap{display:grid;grid-template-columns:200px 1fr;gap:22px;max-width:1080px;margin:0 auto;padding:22px 18px 80px}
+nav#tabs{position:sticky;top:76px;align-self:start;display:grid;gap:2px}
+nav#tabs button{text-align:left;border:0;background:none;padding:9px 12px;border-radius:3px;border-left:3px solid transparent}
+nav#tabs button:hover{background:#e6e6ea}
+nav#tabs button.on{background:#fff;border-left-color:var(--bk);font-weight:600}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px 22px}
+section.panel>h2{font-size:17px;margin:0 0 4px;letter-spacing:.06em}
+section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.item{border:1px solid var(--line);border-radius:4px;padding:16px 16px 4px;margin-bottom:12px;background:#fafafb}
+.item-head{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.item-head b{flex:1;font-size:13px}
+.imgf{display:flex;gap:14px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.imgf .thumb{width:96px;height:96px;border:1px dashed #bbb;border-radius:3px;background:#eee center/cover no-repeat;display:grid;place-items:center;font-size:11px;color:#888}
+.imgf .ctl{display:grid;gap:6px}
+.imgf span.l{font-size:12px;color:var(--gray)}
+@media(max-width:760px){
+  .wrap{grid-template-columns:1fr;padding:14px 12px 80px}
+  nav#tabs{position:static;display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}
+  nav#tabs button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}
+  nav#tabs button.on{border-bottom-color:var(--bk)}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form>
+    <h1>SHOP ADMIN</h1>
+    <p class="s">店舗管理画面　<span id="login-id"></span></p>
+    <label class="f"><span>パスワード</span><input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">ログイン</button>
+    <p class="msg ng" id="login-msg"></p>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <h1><span id="shop-name"></span><small>店舗管理画面</small></h1>
+    <span id="state">保存済み</span>
+    <a id="view" target="_blank" rel="noopener">サイトを見る</a>
+    <button class="btn" id="save">保存する</button>
+    <button class="btn sub" id="logout">ログアウト</button>
+  </header>
+  <div class="banner" id="banner"></div>
+  <div class="wrap">
+    <nav id="tabs"></nav>
+    <section class="panel" id="panel"></section>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const ID = (location.pathname.match(/^\/s\/([a-z0-9-]+)\/admin/) || [])[1];
+  const API = `/api/shop/${ID}`;
+  const SITE = `/s/${ID}/`;
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); kids.forEach((k) => e.append(k)); return e; };
+  let data = null, dirty = false, tab = 0;
+
+  /* 画面の項目定義：ここを足せば入力欄が増えます */
+  const T = (k, label, o) => ({ k, label, type: 'text', ...o });
+  const A = (k, label, o) => ({ k, label, type: 'area', ...o });
+  const SCHEMA = [
+    { key: 'cast', title: '出勤・キャスト', desc: '「本日出勤」にチェックを入れたキャストだけがサイトに表示されます。', list: true, add: 'キャストを追加', nameOf: (x) => x.name,
+      blank: { name: '', age: '', t: '', time: '', isNew: false, on: true, image: '' },
+      fields: [T('name', '名前', { half: 1 }), T('time', '出勤時間（例 12:00 - 22:00）', { half: 1 }), T('age', '年齢', { half: 1 }), T('t', '身長（cm）', { half: 1 }),
+        { k: 'on', label: '本日出勤', type: 'check' }, { k: 'isNew', label: 'NEW（新人）マークを付ける', type: 'check' }, { k: 'image', label: '写真（縦長 3:4 推奨）', type: 'image' }] },
+    { key: 'news', title: '新着情報', desc: '上にあるものほど先に表示されます。', list: true, add: 'お知らせを追加', nameOf: (x) => x.title, top: true,
+      blank: () => { const d = new Date(); return { date: `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`, cat: 'お知らせ', title: '' }; },
+      fields: [T('date', '日付', { half: 1 }), T('cat', '種類（お知らせ・イベント・新人 など）', { half: 1 }), T('title', '内容')] },
+    { key: 'shop', title: '店舗の基本情報', desc: '店名・営業時間・電話番号など。サイト全体に反映されます。',
+      fields: [T('name', '店名（ロゴの表示）', { half: 1 }), T('sub', 'ロゴ下の英字', { half: 1 }), T('open', '営業時間', { half: 1 }), T('lastOrder', '最終受付', { half: 1 }),
+        T('tel', '電話番号', { half: 1 }), T('telTime', '電話の受付時間', { half: 1 }), T('holiday', '定休日', { half: 1 }), T('parking', '駐車場', { half: 1 }),
+        T('address', '所在地'), T('station', '最寄り駅'), T('license', '届出番号'),
+        T('mapUrl', 'Googleマップの埋め込みURL', { hint: 'Googleマップ →「共有」→「地図を埋め込む」で出てくる https://www.google.com/maps/embed?... の部分を貼り付けます。' })] },
+    { key: 'courses', title: '料金：コース', list: true, add: 'コースを追加', nameOf: (x) => `${x.label}${x.unit || ''}`, blank: { label: '', unit: 'min', price: '' },
+      fields: [T('label', '時間・名称（例 60）', { half: 1 }), T('unit', '単位（例 min）', { half: 1 }), T('price', '料金（例 ¥20,000）')] },
+    { key: 'others', title: '料金：その他', list: true, add: '項目を追加', nameOf: (x) => x.label, blank: { label: '', unit: '', price: '' },
+      fields: [T('label', '名称（例 指名料）', { half: 1 }), T('unit', '補足（例 30min）', { half: 1 }), T('price', '料金')] },
+    { key: 'notes', title: '料金：注意書き', lines: true, label: '注意書き（1行に1つ）' },
+    { key: 'hero', title: 'メインビジュアル', desc: 'トップに1文字ずつ現れる英字コピーです。', fields: [{ k: 'texts', label: '英字コピー（1行に1つ・スライドごとに切り替わります）', type: 'lines' }] },
+    { key: 'lead', title: 'リード文', fields: [T('title', '見出し'), A('body', '本文')] },
+    { key: 'concept', title: 'コンセプト（全面）', fields: [T('title', '見出し'), A('body', '本文')] },
+    { key: 'blocks', title: 'コンセプト（写真つき）', desc: '写真と文章が左右交互に並びます。', list: true, add: 'ブロックを追加', nameOf: (x) => x.en, blank: { en: '', title: '', body: '', image: '' },
+      fields: [T('en', '大きな英字（例 Private）'), T('title', '見出し'), A('body', '本文'), { k: 'image', label: '写真（横長 16:10 推奨）', type: 'image' }] },
+    { key: 'rooms', title: '店内のご案内', list: true, add: '写真を追加', nameOf: (x) => x.caption, blank: { en: '', caption: '', image: '' },
+      fields: [T('en', '英字（例 Lounge）', { half: 1 }), T('caption', '説明', { half: 1 }), { k: 'image', label: '写真（縦長 4:5 推奨）', type: 'image' }] },
+    { key: 'recruit', title: '求人情報', fields: [T('title', '見出し'), A('body', '本文')] },
+    { key: '_pw', title: 'パスワード変更', custom: 'password' },
+  ];
+
+  async function call(method, url, body) {
+    const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'エラーが発生しました。'), { status: r.status });
+    return j;
+  }
+  function mark(v) {
+    dirty = v;
+    const s = $('#state'); s.textContent = v ? '未保存の変更があります' : '保存済み'; s.classList.toggle('dirty', v);
+  }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---- 入力欄 ---- */
+  function field(obj, f) {
+    if (f.type === 'check') {
+      const i = el('input', { type: 'checkbox', checked: !!obj[f.k] });
+      i.onchange = () => { obj[f.k] = i.checked; mark(true); };
+      return el('label', { className: 'c' }, i, f.label);
+    }
+    if (f.type === 'image') return imageField(obj, f);
+    const isArea = f.type === 'area' || f.type === 'lines';
+    const i = el(isArea ? 'textarea' : 'input');
+    if (!isArea) i.type = 'text';
+    i.value = f.type === 'lines' ? (obj[f.k] || []).join('\n') : (obj[f.k] == null ? '' : obj[f.k]);
+    i.oninput = () => { obj[f.k] = f.type === 'lines' ? i.value.split('\n').map((x) => x.trim()).filter(Boolean) : i.value; mark(true); };
+    const w = el('label', { className: 'f' }, el('span', { textContent: f.label }), i);
+    if (f.hint) { const box = el('div'); box.append(w, el('p', { className: 'hint', textContent: f.hint })); return box; }
+    return w;
+  }
+  function imageField(obj, f) {
+    const thumb = el('div', { className: 'thumb' });
+    const paint = () => { const v = obj[f.k]; thumb.style.backgroundImage = v ? `url("${/^https:/.test(v) ? v : SITE + v}")` : ''; thumb.textContent = v ? '' : '写真なし'; };
+    const inp = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true });
+    const pick = el('button', { type: 'button', className: 'btn sub sm', textContent: '写真を選ぶ' });
+    const del = el('button', { type: 'button', className: 'btn sub sm', textContent: '写真を外す' });
+    const note = el('span', { className: 'l' });
+    pick.onclick = () => inp.click();
+    del.onclick = () => { obj[f.k] = ''; paint(); mark(true); };
+    inp.onchange = async () => {
+      const file = inp.files[0]; inp.value = '';
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { note.textContent = '5MB以下の画像にしてください。'; return; }
+      note.textContent = 'アップロード中…';
+      try {
+        const b64 = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ng; r.readAsDataURL(file); });
+        const j = await call('POST', `${API}/upload`, { type: file.type, data: b64 });
+        obj[f.k] = j.path; paint(); mark(true); note.textContent = '';
+      } catch (e) { note.textContent = e.message; }
+    };
+    paint();
+    return el('div', { className: 'imgf' }, thumb, el('div', { className: 'ctl' }, el('span', { className: 'l', textContent: f.label }), el('div', {}, pick, ' ', del), note, inp));
+  }
+  function fieldsInto(box, obj, fields) {
+    let row = null;
+    fields.forEach((f) => {
+      if (f.half) { if (!row) { row = el('div', { className: 'grid2' }); box.append(row); } row.append(field(obj, f)); }
+      else { row = null; box.append(field(obj, f)); }
+    });
+  }
+
+  /* ---- パネル ---- */
+  function render() {
+    const sc = SCHEMA[tab], p = $('#panel');
+    p.replaceChildren(el('h2', { textContent: sc.title }));
+    if (sc.desc) p.append(el('p', { className: 'd', textContent: sc.desc }));
+    [...$('#tabs').children].forEach((b, i) => b.classList.toggle('on', i === tab));
+
+    if (sc.custom === 'password') return passwordPanel(p);
+    if (sc.lines) { return p.append(field(data, { k: sc.key, label: sc.label, type: 'lines' })); }
+    if (!sc.list) { data[sc.key] = data[sc.key] || {}; return fieldsInto(p, data[sc.key], sc.fields); }
+
+    const arr = data[sc.key] = Array.isArray(data[sc.key]) ? data[sc.key] : [];
+    const add = el('button', { type: 'button', className: 'btn sub', textContent: `＋ ${sc.add}` });
+    add.onclick = () => { const b = typeof sc.blank === 'function' ? sc.blank() : { ...sc.blank }; if (sc.top) arr.unshift(b); else arr.push(b); mark(true); render(); };
+    if (sc.top) p.append(el('p', {}, add));
+    arr.forEach((it, i) => {
+      const mv = (d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; mark(true); render(); };
+      const up = el('button', { type: 'button', className: 'btn sub sm', textContent: '↑', title: '上へ', disabled: i === 0 });
+      const dn = el('button', { type: 'button', className: 'btn sub sm', textContent: '↓', title: '下へ', disabled: i === arr.length - 1 });
+      const rm = el('button', { type: 'button', className: 'btn ng sm', textContent: '削除' });
+      up.onclick = () => mv(-1); dn.onclick = () => mv(1);
+      rm.onclick = () => { if (confirm(`「${sc.nameOf(it) || '（未入力）'}」を削除しますか？`)) { arr.splice(i, 1); mark(true); render(); } };
+      const box = el('div', { className: 'item' }, el('div', { className: 'item-head' }, el('b', { textContent: `${i + 1}. ${sc.nameOf(it) || '（未入力）'}` }), up, dn, rm));
+      fieldsInto(box, it, sc.fields);
+      p.append(box);
+    });
+    if (!sc.top) p.append(add);
+  }
+  function passwordPanel(p) {
+    const cur = el('input', { type: 'password', autocomplete: 'current-password' });
+    const nx = el('input', { type: 'password', autocomplete: 'new-password' });
+    const msg = el('p', { className: 'msg' });
+    const go = el('button', { type: 'button', className: 'btn', textContent: 'パスワードを変更する' });
+    go.onclick = async () => {
+      try { await call('POST', `${API}/password`, { current: cur.value, next: nx.value }); cur.value = nx.value = ''; msg.className = 'msg ok'; msg.textContent = '変更しました。'; }
+      catch (e) { msg.className = 'msg ng'; msg.textContent = e.message; }
+    };
+    p.append(el('label', { className: 'f' }, el('span', { textContent: '現在のパスワード' }), cur),
+      el('label', { className: 'f' }, el('span', { textContent: '新しいパスワード（8文字以上）' }), nx), go, msg);
+  }
+
+  /* ---- 起動 ---- */
+  async function load() {
+    const j = await call('GET', `${API}/content`);
+    data = j.content || {};
+    $('#shop-name').textContent = j.name;
+    document.title = `${j.name}｜店舗管理画面`;
+    $('#view').href = SITE;
+    const notes = [];
+    if (j.status !== 'active') notes.push('この店舗は現在「停止中」です。サイトは一般のお客様には「準備中」と表示されます。');
+    if (j.byMaster) notes.push('マスター管理者として開いています。');
+    $('#banner').textContent = notes.join('　'); $('#banner').style.display = notes.length ? 'block' : 'none';
+    $('#tabs').replaceChildren(...SCHEMA.map((sc, i) => { const b = el('button', { type: 'button', textContent: sc.title }); b.onclick = () => { tab = i; render(); }; return b; }));
+    $('#login').style.display = 'none'; $('#app').style.display = 'block';
+    mark(false); render();
+  }
+  $('#login-id').textContent = ID ? `（${ID}）` : '';
+  $('#login form').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await call('POST', `${API}/login`, { password: $('#pw').value }); $('#pw').value = ''; $('#login-msg').textContent = ''; await load(); }
+    catch (er) { $('#login-msg').textContent = er.message; }
+  };
+  $('#save').onclick = async () => {
+    const b = $('#save'); b.disabled = true;
+    try { await call('PUT', `${API}/content`, { content: data }); mark(false); $('#shop-name').textContent = (data.shop && data.shop.name) || ID; }
+    catch (e) { alert(e.status === 401 ? 'ログインの有効期限が切れました。もう一度ログインしてください。' : e.message); if (e.status === 401) location.reload(); }
+    b.disabled = false;
+  };
+  $('#logout').onclick = async () => {
+    if (dirty && !confirm('保存していない変更があります。ログアウトしますか？')) return;
+    dirty = false; await call('POST', `${API}/logout`).catch(() => {}); location.reload();
+  };
+  load().catch(() => {}); // すでにログイン済みならそのまま開く
+})();
+</script>
+</body>
+</html>

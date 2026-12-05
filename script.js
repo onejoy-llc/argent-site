@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -13,31 +13,92 @@
   window.addEventListener('load', toTop);
   window.addEventListener('pageshow', toTop);
 
-  /* ====== 本日の出勤（仮データ：ここを書き換える） ====== */
-  const CAST = [
-    { name: 'れいな', age: 24, t: 160, time: '10:00 - 18:00', badge: 'NEW' },
-    { name: 'みさき', age: 26, t: 157, time: '11:00 - 20:00' },
-    { name: 'ゆうか', age: 22, t: 163, time: '12:00 - 22:00', badge: 'NEW' },
-    { name: 'あやの', age: 28, t: 158, time: '13:00 - 21:00' },
-    { name: 'かれん', age: 23, t: 165, time: '15:00 - 24:00' },
-    { name: 'しおり', age: 27, t: 155, time: '16:00 - 24:00' },
-    { name: 'まどか', age: 25, t: 161, time: '17:00 - 24:00' },
-    { name: 'ことね', age: 21, t: 159, time: '18:00 - 24:00', badge: 'NEW' },
-  ];
+  /* ====== 店舗データ（content.json）を画面に反映 ====== */
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const br = (v) => esc(v).replace(/\r?\n/g, '<br>');
+  const img = (v) => (typeof v === 'string' && /^(uploads\/[\w.\-]+|https:\/\/[^\s"'()<>]+)$/.test(v) ? v : '');
+  const setT = (sel, v) => $$(sel).forEach((el) => { el.textContent = v; });
+  const setH = (sel, v) => $$(sel).forEach((el) => { el.innerHTML = v; });
   const SIL = '<svg viewBox="0 0 200 240" aria-hidden="true"><path fill="rgba(255,255,255,.55)" d="M100 28c-24 0-40 18-40 44 0 17 7 31 17 39v11c0 9-6 14-18 18-27 9-45 24-49 52l-4 48h188l-4-48c-4-28-22-43-49-52-12-4-18-9-18-18v-11c10-8 17-22 17-39 0-26-16-44-40-44z"/></svg>';
-  const list = $('#cast-list');
-  if (list) {
-    list.innerHTML = CAST.map((c, i) => `
+  const ph = (cls, src, label, sub) => {
+    const u = img(src);
+    return u ? `<div class="ph has-img ${cls}" style="background-image:url('${esc(u)}')"></div>`
+             : `<div class="ph ${cls}"><span>${label}<small>${esc(sub || '')}</small></span></div>`;
+  };
+  function apply(c) {
+    const s = c.shop || {};
+    const tel = String(s.tel || ''), telHref = 'tel:' + tel.replace(/[^\d+]/g, '');
+    if (s.name) { setT('.logo-main', s.name); document.title = `${s.name}｜オフィシャルサイト`; }
+    setT('.logo-sub', s.sub || '');
+    setH('.header-info', `<span><i>OPEN /</i> ${esc(s.open)}</span><span><i>TEL /</i> ${esc(tel)}</span>`);
+    $$('a[href^="tel:"]').forEach((a) => { a.href = telHref; });
+    setT('.drawer-tel', tel); setT('.reserve-tel', tel);
+    setT('.drawer-open', `OPEN / ${s.open || ''}`);
+    setT('.reserve-time', `受付時間 / ${s.telTime || ''}`);
+    setT('.footer-info', `営業時間：${s.open || ''}　/　TEL：${tel}`);
+    setH('.agegate-note', `${esc(s.name)} のオフィシャルサイトです。<br>当サイトは成人向けの内容を含むため、18歳未満の方の閲覧を固くお断りいたします。<br>18歳未満の方は速やかにご退場ください。`);
+    setH('.footer-legal', `当店は風俗営業等の規制及び業務の適正化等に関する法律に基づく届出済店舗です。（届出番号：${esc(s.license)}）<br>18歳未満の方（高校生を含む）のご利用・閲覧はできません。`);
+    const yr = $('#footer small'); if (yr) yr.textContent = `© ${new Date().getFullYear()} ${s.name || ''}`;
+    setH('.shop', [['店名', s.name], ['営業時間', `${s.open || ''}${s.lastOrder ? `（${s.lastOrder}）` : ''}`], ['定休日', s.holiday], ['所在地', s.address], ['最寄り駅', s.station], ['駐車場', s.parking]]
+      .filter((r) => r[1]).map((r) => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join(''));
+    const map = $('.map-ph');
+    if (map && /^https:\/\/www\.google\.com\/maps\/embed\?[^\s"'<>]+$/.test(s.mapUrl || '')) {
+      map.outerHTML = `<iframe class="map-frame" src="${esc(s.mapUrl)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="地図"></iframe>`;
+    }
+
+    const ht = $('.hero-text');
+    if (ht && c.hero && Array.isArray(c.hero.texts) && c.hero.texts.length) ht.dataset.texts = JSON.stringify(c.hero.texts);
+    if (c.lead) { setT('.lead h2', c.lead.title || ''); setH('.lead p', br(c.lead.body)); }
+    if (c.concept) { setT('#concept h2 .mask', c.concept.title || ''); setH('#concept .js-fade-down p', br(c.concept.body)); }
+    if (c.recruit) { setT('#recruit h2 .mask', c.recruit.title || ''); setH('#recruit p.js-fade-down', br(c.recruit.body)); }
+
+    if (Array.isArray(c.blocks)) {
+      $$('.block-split').forEach((el) => el.remove());
+      const cls = ['ph-a', 'ph-b', 'ph-c'];
+      $('#concept').insertAdjacentHTML('afterend', c.blocks.map((b, i) => `
+  <section class="block block-split${i % 2 ? ' is-right' : ''}">
+    <figure class="block-img js-reveal">${ph(cls[i % 3] + ' js-parallax-in', b.image, 'PHOTO', '写真（差し替え）')}</figure>
+    <div class="block-meta">
+      <div class="block-en js-fade-up">${esc(b.en)}</div>
+      <h2><span class="mask">${esc(b.title)}</span></h2>
+      <div class="js-fade-down"><p>${br(b.body)}</p></div>
+    </div>
+  </section>`).join(''));
+    }
+
+    const list = $('#cast-list');
+    if (list && Array.isArray(c.cast)) {
+      const on = c.cast.filter((x) => x.on !== false);
+      list.innerHTML = on.map((x, i) => `
       <li class="cast-card" style="transition-delay:${(i % 4) * 0.12}s">
-        <div class="cast-photo">${SIL}<em>PHOTO</em>
-          ${c.badge ? `<span class="cast-badge">${c.badge}</span>` : ''}
-          <span class="cast-time">${c.time}</span>
+        <div class="cast-photo">${img(x.image) ? `<img src="${esc(img(x.image))}" alt="${esc(x.name)}" loading="lazy">` : `${SIL}<em>PHOTO</em>`}
+          ${x.isNew ? '<span class="cast-badge">NEW</span>' : ''}
+          ${x.time ? `<span class="cast-time">${esc(x.time)}</span>` : ''}
         </div>
-        <p class="cast-name">${c.name}<small>(${c.age})</small></p>
-        <p class="cast-spec">T${c.t}</p>
-      </li>`).join('');
-    $('#cast-count').textContent = CAST.length;
+        <p class="cast-name">${esc(x.name)}${x.age ? `<small>(${esc(x.age)})</small>` : ''}</p>
+        <p class="cast-spec">${x.t ? `T${esc(x.t)}` : ''}</p>
+      </li>`).join('') || '<li class="cast-none">本日の出勤情報は準備中です。</li>';
+      $('#cast-count').textContent = on.length;
+    }
+
+    const rows = (a) => a.map((r) => `<tr><th>${esc(r.label)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</th><td>${esc(r.price)}</td></tr>`).join('');
+    const tb = $$('.price tbody');
+    if (tb[0] && Array.isArray(c.courses)) tb[0].innerHTML = rows(c.courses);
+    if (tb[1] && Array.isArray(c.others)) tb[1].innerHTML = rows(c.others);
+    if (Array.isArray(c.notes)) setH('.notes', c.notes.filter(Boolean).map((n) => `<li>${esc(n)}</li>`).join(''));
+
+    if (Array.isArray(c.rooms)) {
+      const cls = ['ph-d', 'ph-e', 'ph-f'];
+      setH('.room-grid', c.rooms.map((r, i) => `<figure class="js-reveal">${ph(cls[i % 3], r.image, 'PHOTO', r.caption)}<figcaption><b>${esc(r.en)}</b>${esc(r.caption)}</figcaption></figure>`).join(''));
+    }
+    if (Array.isArray(c.news)) {
+      setH('.news-list', c.news.map((n) => `<li class="js-fade"><a href="#news"><time>${esc(n.date)}</time><em>${esc(n.cat)}</em><p>${esc(n.title)}</p></a></li>`).join(''));
+    }
   }
+  try {
+    const res = await fetch('content.json', { cache: 'no-store' });
+    if (res.ok) apply(await res.json());
+  } catch (e) { /* 読み込めないときはHTMLの初期表示のまま */ }
   const d = new Date();
   const today = $('#today');
   if (today) today.textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
@@ -136,7 +197,8 @@
     body.classList.remove('is-loading');
     if (ok) setTimeout(startHero, 600);
   }
-  window.addEventListener('load', () => setTimeout(open, 1900));
+  if (document.readyState === 'complete') setTimeout(open, 1500);
+  else window.addEventListener('load', () => setTimeout(open, 1900));
   setTimeout(open, 4500);
   $('#age-enter').addEventListener('click', () => {
     try { sessionStorage.setItem('age-ok', '1'); } catch (e) {}

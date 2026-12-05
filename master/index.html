@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>マスター管理画面</title>
+<style>
+:root{--bk:#0a0a0a;--ink:#1b1b1d;--gray:#6d6d72;--line:#dcdce0;--bg:#f3f3f5;--ok:#1f7a4d;--ng:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{border:1px solid var(--bk);background:var(--bk);color:#fff;padding:9px 20px;border-radius:3px;letter-spacing:.08em;text-decoration:none;display:inline-block}
+.btn:hover{background:#333}
+.btn.sub{background:#fff;color:var(--bk)}.btn.sub:hover{background:#eee}
+.btn.sm{padding:4px 12px;font-size:12px}
+.btn.ng{border-color:var(--ng);color:var(--ng);background:#fff}
+input[type=text],input[type=password],textarea{width:100%;border:1px solid var(--line);border-radius:3px;padding:9px 11px;background:#fff}
+input:focus,textarea:focus{outline:2px solid #999;outline-offset:1px}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-size:12px;color:var(--gray);margin-bottom:4px}
+.msg{font-size:13px;min-height:1.7em;margin:10px 0 0}.msg.ng{color:var(--ng)}.msg.ok{color:var(--ok)}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bk)}
+#login form{width:min(380px,100%);background:#fff;padding:36px 30px;border-radius:4px}
+#login h1{font:400 22px/1.4 "Times New Roman",serif;letter-spacing:.24em;margin:0 0 4px;text-align:center}
+#login p.s{text-align:center;color:var(--gray);font-size:12px;margin:0 0 26px}
+#login .btn{width:100%}
+#app{display:none}
+header{background:var(--bk);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 20px;flex-wrap:wrap}
+header h1{font:400 18px/1.4 "Times New Roman",serif;letter-spacing:.22em;margin:0;flex:1}
+header h1 small{display:block;font:11px/1.4 sans-serif;letter-spacing:.06em;color:#aaa}
+header .btn{border-color:#fff;background:transparent;color:#fff}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 80px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 18px}
+.stats span{display:block;font-size:12px;color:var(--gray)}
+.stats b{font:500 28px/1.3 "Helvetica Neue",sans-serif}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bar h2{font-size:17px;margin:0;flex:1}
+.bar input{max-width:240px}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:860px}
+td:nth-child(n+2):nth-child(-n+7){white-space:nowrap}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--gray);font-weight:500;background:#fafafb;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td .id{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--gray)}
+td .nm{font-weight:600}
+td.act{white-space:nowrap}
+td.act .btn{margin:0 4px 4px 0}
+.tag{display:inline-block;white-space:nowrap;font-size:11px;padding:1px 10px;border-radius:20px;border:1px solid}
+.tag.on{color:var(--ok);border-color:var(--ok)}
+.tag.off{color:var(--ng);border-color:var(--ng)}
+.memo{font-size:12px;color:var(--gray);white-space:pre-wrap;max-width:220px}
+.empty{padding:40px;text-align:center;color:var(--gray)}
+dialog{border:0;border-radius:5px;padding:26px 24px;width:min(460px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h3{margin:0 0 16px;font-size:16px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.hint{font-size:12px;color:var(--gray);margin:-8px 0 14px}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr}.stats b{font-size:22px}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form>
+    <h1>MASTER</h1>
+    <p class="s">マスター管理画面</p>
+    <label class="f"><span>パスワード</span><input type="password" id="pw" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">ログイン</button>
+    <p class="msg ng" id="login-msg"></p>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <h1>MASTER<small>登録店舗の管理</small></h1>
+    <button class="btn" id="btn-pw">パスワード変更</button>
+    <button class="btn" id="logout">ログアウト</button>
+  </header>
+  <main>
+    <div class="stats">
+      <div><span>登録店舗</span><b id="st-all">0</b></div>
+      <div><span>公開中</span><b id="st-on">0</b></div>
+      <div><span>停止中</span><b id="st-off">0</b></div>
+    </div>
+    <div class="bar">
+      <h2>店舗一覧</h2>
+      <input type="text" id="q" placeholder="店舗名・IDで絞り込み" aria-label="絞り込み">
+      <button class="btn" id="btn-new">＋ 店舗を登録</button>
+    </div>
+    <div class="card"><table>
+      <thead><tr><th>店舗</th><th>状態</th><th>電話番号</th><th>本日出勤</th><th>登録日</th><th>最終更新</th><th>最終ログイン</th><th>メモ</th><th>操作</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table><div class="empty" id="empty" hidden>該当する店舗がありません。</div></div>
+  </main>
+</div>
+
+<dialog id="dlg-new"><form method="dialog">
+  <h3>店舗を登録</h3>
+  <label class="f"><span>店舗ID（URLに使います）</span><input type="text" id="n-id" placeholder="例: shop-tenjin" autocomplete="off"></label>
+  <p class="hint">半角の英小文字・数字・ハイフンで2〜30文字。あとから変更できません。</p>
+  <label class="f"><span>店舗名</span><input type="text" id="n-name" autocomplete="off"></label>
+  <label class="f"><span>店舗管理画面のパスワード（8文字以上）</span><input type="text" id="n-pw" autocomplete="off"></label>
+  <p class="hint">登録後、店舗の担当者にURLとこのパスワードを伝えてください。</p>
+  <p class="msg ng" id="n-msg"></p>
+  <div class="row"><button class="btn sub" value="cancel">キャンセル</button><button class="btn" id="n-ok" value="ok">登録する</button></div>
+</form></dialog>
+
+<dialog id="dlg-edit"><form method="dialog">
+  <h3>店舗情報の編集 <span id="e-id" style="font-weight:400;color:#6d6d72"></span></h3>
+  <label class="f"><span>店舗名（一覧での表示名）</span><input type="text" id="e-name"></label>
+  <label class="f"><span>メモ（契約内容・担当者など。店舗には見えません）</span><textarea id="e-memo" rows="3"></textarea></label>
+  <label class="f"><span>パスワードを再設定（変更するときだけ入力・8文字以上）</span><input type="text" id="e-pw" autocomplete="off"></label>
+  <p class="msg ng" id="e-msg"></p>
+  <div class="row"><button class="btn sub" value="cancel">キャンセル</button><button class="btn" id="e-ok" value="ok">保存する</button></div>
+</form></dialog>
+
+<dialog id="dlg-pw"><form method="dialog">
+  <h3>マスターのパスワード変更</h3>
+  <label class="f"><span>現在のパスワード</span><input type="password" id="p-cur" autocomplete="current-password"></label>
+  <label class="f"><span>新しいパスワード（8文字以上）</span><input type="password" id="p-new" autocomplete="new-password"></label>
+  <p class="msg ng" id="p-msg"></p>
+  <div class="row"><button class="btn sub" value="cancel">閉じる</button><button class="btn" id="p-ok" value="ok">変更する</button></div>
+</form></dialog>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); kids.forEach((k) => e.append(k)); return e; };
+  let shops = [], editing = null;
+  async function call(method, url, body) {
+    const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'エラーが発生しました。'), { status: r.status });
+    return j;
+  }
+  const day = (v) => { if (!v) return '—'; const d = new Date(v); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+  const dayTime = (v) => { if (!v) return '—'; const d = new Date(v); return `${day(v)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+  function draw() {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = shops.filter((s) => !q || s.id.includes(q) || s.name.toLowerCase().includes(q));
+    $('#st-all').textContent = shops.length;
+    $('#st-on').textContent = shops.filter((s) => s.status === 'active').length;
+    $('#st-off').textContent = shops.filter((s) => s.status !== 'active').length;
+    $('#empty').hidden = list.length > 0;
+    $('#rows').replaceChildren(...list.map((s) => {
+      const on = s.status === 'active';
+      const b = (t, cls, fn) => { const x = el('button', { type: 'button', className: `btn sm ${cls}`, textContent: t }); x.onclick = fn; return x; };
+      const a = (t, href) => el('a', { className: 'btn sm sub', textContent: t, href, target: '_blank', rel: 'noopener' });
+      return el('tr', {},
+        el('td', {}, el('div', { className: 'nm', textContent: s.name }), el('div', { className: 'id', textContent: `/s/${s.id}/` })),
+        el('td', {}, el('span', { className: `tag ${on ? 'on' : 'off'}`, textContent: on ? '公開中' : '停止中' })),
+        el('td', { textContent: s.tel || '—' }),
+        el('td', { textContent: `${s.castOn}人 / 在籍${s.castAll}人` }),
+        el('td', { textContent: day(s.createdAt) }),
+        el('td', { textContent: dayTime(s.updatedAt) }),
+        el('td', { textContent: dayTime(s.lastLogin) }),
+        el('td', {}, el('div', { className: 'memo', textContent: s.memo || '' })),
+        el('td', { className: 'act' },
+          a('サイト', `/s/${s.id}/`), a('管理画面', `/s/${s.id}/admin/`),
+          b('編集', 'sub', () => openEdit(s)),
+          b(on ? '停止する' : '公開に戻す', 'sub', () => toggle(s)),
+          b('削除', 'ng', () => remove(s))));
+    }));
+  }
+  async function load() {
+    shops = (await call('GET', '/api/master/shops')).shops;
+    $('#login').style.display = 'none'; $('#app').style.display = 'block';
+    draw();
+  }
+  const guard = (fn, msgEl) => async (e) => {
+    e.preventDefault();
+    try { await fn(); } catch (er) { if (er.status === 401) return location.reload(); if (msgEl) msgEl.textContent = er.message; else alert(er.message); }
+  };
+
+  async function toggle(s) {
+    const on = s.status === 'active';
+    if (on && !confirm(`「${s.name}」を停止しますか？\nサイトは「準備中」の表示になります（データは残ります）。`)) return;
+    try { await call('PATCH', `/api/master/shops/${s.id}`, { status: on ? 'suspended' : 'active' }); await load(); } catch (e) { alert(e.message); }
+  }
+  async function remove(s) {
+    const v = prompt(`「${s.name}」を削除します。\nサイトと管理画面は使えなくなります（データは data/trash に退避されます）。\n\n確認のため、店舗ID「${s.id}」を入力してください。`);
+    if (v == null) return;
+    if (v.trim() !== s.id) return alert('店舗IDが一致しないため、削除しませんでした。');
+    try { await call('DELETE', `/api/master/shops/${s.id}`); await load(); } catch (e) { alert(e.message); }
+  }
+  function openEdit(s) {
+    editing = s; $('#e-id').textContent = `（${s.id}）`; $('#e-name').value = s.name; $('#e-memo').value = s.memo || ''; $('#e-pw').value = ''; $('#e-msg').textContent = '';
+    $('#dlg-edit').showModal();
+  }
+  $('#e-ok').onclick = guard(async () => {
+    const b = { name: $('#e-name').value, memo: $('#e-memo').value };
+    if ($('#e-pw').value) b.password = $('#e-pw').value;
+    await call('PATCH', `/api/master/shops/${editing.id}`, b);
+    $('#dlg-edit').close(); await load();
+  }, $('#e-msg'));
+
+  $('#btn-new').onclick = () => {
+    $('#n-id').value = $('#n-name').value = ''; $('#n-msg').textContent = '';
+    const a = new Uint8Array(9); crypto.getRandomValues(a);
+    $('#n-pw').value = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, 'x');
+    $('#dlg-new').showModal();
+  };
+  $('#n-ok').onclick = guard(async () => {
+    await call('POST', '/api/master/shops', { id: $('#n-id').value, name: $('#n-name').value, password: $('#n-pw').value });
+    $('#dlg-new').close(); await load();
+  }, $('#n-msg'));
+
+  $('#btn-pw').onclick = () => { $('#p-cur').value = $('#p-new').value = ''; $('#p-msg').textContent = ''; $('#p-msg').className = 'msg ng'; $('#dlg-pw').showModal(); };
+  $('#p-ok').onclick = guard(async () => {
+    await call('POST', '/api/master/password', { current: $('#p-cur').value, next: $('#p-new').value });
+    $('#p-cur').value = $('#p-new').value = ''; $('#p-msg').className = 'msg ok'; $('#p-msg').textContent = '変更しました。';
+  }, $('#p-msg'));
+
+  $('#q').oninput = draw;
+  $('#login form').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await call('POST', '/api/master/login', { password: $('#pw').value }); $('#pw').value = ''; await load(); }
+    catch (er) { $('#login-msg').textContent = er.message; }
+  };
+  $('#logout').onclick = async () => { await call('POST', '/api/master/logout').catch(() => {}); location.reload(); };
+  load().catch(() => {});
+})();
+</script>
+</body>
+</html>

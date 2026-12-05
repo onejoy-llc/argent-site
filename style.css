@@ -317,3 +317,11 @@ body.is-drawer #drawer nav a:nth-child(n){transition-delay:calc(.12s + var(--i,0
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
   html{scroll-behavior:auto}
 }
+
+/* ---------- 写真が登録されたとき ---------- */
+.ph.has-img{background-size:cover;background-position:center}
+.ph.has-img::after{display:none}
+.cast-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.6s var(--ease)}
+.cast-card:hover .cast-photo img{transform:scale(1.05)}
+.cast-none{grid-column:1/-1;text-align:center;padding:40px 0;color:#888}
+.map-frame{display:block;width:100%;aspect-ratio:16/9;border:0;margin-top:26px;filter:grayscale(1)}
