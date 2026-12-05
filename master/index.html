@@ -31,7 +31,7 @@ header{background:var(--bk);color:#fff;display:flex;align-items:center;gap:12px;
 header h1{font:400 18px/1.4 "Times New Roman",serif;letter-spacing:.22em;margin:0;flex:1}
 header h1 small{display:block;font:11px/1.4 sans-serif;letter-spacing:.06em;color:#aaa}
 header .btn{border-color:#fff;background:transparent;color:#fff}
-main{max-width:1180px;margin:0 auto;padding:22px 18px 80px}
+main{max-width:1400px;margin:0 auto;padding:22px 18px 80px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
 .stats div{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 18px}
 .stats span{display:block;font-size:12px;color:var(--gray)}
@@ -40,8 +40,8 @@ main{max-width:1180px;margin:0 auto;padding:22px 18px 80px}
 .bar h2{font-size:17px;margin:0;flex:1}
 .bar input{max-width:240px}
 .card{background:#fff;border:1px solid var(--line);border-radius:4px;overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:860px}
-td:nth-child(n+2):nth-child(-n+7){white-space:nowrap}
+table{width:100%;border-collapse:collapse;min-width:1180px}
+td:nth-child(n+2):nth-child(-n+9){white-space:nowrap}
 th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--gray);font-weight:500;background:#fafafb;white-space:nowrap}
 tr:last-child td{border-bottom:0}
@@ -58,6 +58,10 @@ dialog{border:0;border-radius:5px;padding:26px 24px;width:min(460px,92vw);box-sh
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog h3{margin:0 0 16px;font-size:16px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+label.c{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+label.c input{width:18px;height:18px}
+#i-text{min-height:190px;font:13px/1.8 ui-monospace,Menlo,monospace;background:#fafafb}
+.tag.none{color:#6d6d72;border-color:#bbb}
 .hint{font-size:12px;color:var(--gray);margin:-8px 0 14px}
 @media(max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr}.stats b{font-size:22px}}
 </style>
@@ -77,6 +81,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 <div id="app">
   <header>
     <h1>MASTER<small>登録店舗の管理</small></h1>
+    <button class="btn" id="btn-set">独自ドメイン設定</button>
     <button class="btn" id="btn-pw">パスワード変更</button>
     <button class="btn" id="logout">ログアウト</button>
   </header>
@@ -92,7 +97,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
       <button class="btn" id="btn-new">＋ 店舗を登録</button>
     </div>
     <div class="card"><table>
-      <thead><tr><th>店舗</th><th>状態</th><th>電話番号</th><th>本日出勤</th><th>登録日</th><th>最終更新</th><th>最終ログイン</th><th>メモ</th><th>操作</th></tr></thead>
+      <thead><tr><th>店舗</th><th>状態</th><th>店舗管理画面</th><th>独自ドメイン</th><th>電話番号</th><th>本日出勤</th><th>登録日</th><th>最終更新</th><th>最終ログイン</th><th>メモ</th><th>操作</th></tr></thead>
       <tbody id="rows"></tbody>
     </table><div class="empty" id="empty" hidden>該当する店舗がありません。</div></div>
   </main>
@@ -103,8 +108,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   <label class="f"><span>店舗ID（URLに使います）</span><input type="text" id="n-id" placeholder="例: shop-tenjin" autocomplete="off"></label>
   <p class="hint">半角の英小文字・数字・ハイフンで2〜30文字。あとから変更できません。</p>
   <label class="f"><span>店舗名</span><input type="text" id="n-name" autocomplete="off"></label>
-  <label class="f"><span>店舗管理画面のパスワード（8文字以上）</span><input type="text" id="n-pw" autocomplete="off"></label>
-  <p class="hint">登録後、店舗の担当者にURLとこのパスワードを伝えてください。</p>
+  <label class="c"><input type="checkbox" id="n-grant" checked>店舗管理画面を付与する</label>
+  <p class="hint" style="margin-top:0">付与すると、登録後に管理画面のURLとパスワードが発行されます。あとから付与・取り消しもできます。</p>
   <p class="msg ng" id="n-msg"></p>
   <div class="row"><button class="btn sub" value="cancel">キャンセル</button><button class="btn" id="n-ok" value="ok">登録する</button></div>
 </form></dialog>
@@ -113,9 +118,26 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
   <h3>店舗情報の編集 <span id="e-id" style="font-weight:400;color:#6d6d72"></span></h3>
   <label class="f"><span>店舗名（一覧での表示名）</span><input type="text" id="e-name"></label>
   <label class="f"><span>メモ（契約内容・担当者など。店舗には見えません）</span><textarea id="e-memo" rows="3"></textarea></label>
-  <label class="f"><span>パスワードを再設定（変更するときだけ入力・8文字以上）</span><input type="text" id="e-pw" autocomplete="off"></label>
+  <label class="f"><span>独自ドメイン（空にすると解除）</span><input type="text" id="e-domain" placeholder="例: www.example.com" autocomplete="off"></label>
   <p class="msg ng" id="e-msg"></p>
   <div class="row"><button class="btn sub" value="cancel">キャンセル</button><button class="btn" id="e-ok" value="ok">保存する</button></div>
+</form></dialog>
+
+<dialog id="dlg-issue"><form method="dialog">
+  <h3>店舗管理画面を発行しました</h3>
+  <p class="hint" style="margin-top:0">下の内容を店舗の担当者に伝えてください。<b>パスワードはこの画面を閉じると二度と表示されません。</b></p>
+  <textarea id="i-text" readonly></textarea>
+  <p class="msg ok" id="i-msg"></p>
+  <div class="row"><button class="btn sub" type="button" id="i-copy">コピーする</button><button class="btn" value="ok">閉じる</button></div>
+</form></dialog>
+
+<dialog id="dlg-set"><form method="dialog">
+  <h3>独自ドメインの接続先</h3>
+  <p class="hint" style="margin-top:0">店舗が独自ドメインをつなぐときに、DNSの向き先として案内する値です。このシステムを置いたサーバーの情報を入れてください（どちらか片方でも可）。</p>
+  <label class="f"><span>接続先ホスト名（CNAMEの向き先）</span><input type="text" id="s-cname" placeholder="例: sites.example.com" autocomplete="off"></label>
+  <label class="f"><span>サーバーのIPアドレス（Aレコードの向き先）</span><input type="text" id="s-ip" placeholder="例: 203.0.113.10" autocomplete="off"></label>
+  <p class="msg ng" id="s-msg"></p>
+  <div class="row"><button class="btn sub" value="cancel">キャンセル</button><button class="btn" id="s-ok" value="ok">保存する</button></div>
 </form></dialog>
 
 <dialog id="dlg-pw"><form method="dialog">
@@ -143,7 +165,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 
   function draw() {
     const q = $('#q').value.trim().toLowerCase();
-    const list = shops.filter((s) => !q || s.id.includes(q) || s.name.toLowerCase().includes(q));
+    const list = shops.filter((s) => !q || s.id.includes(q) || s.name.toLowerCase().includes(q) || (s.domain || '').includes(q));
     $('#st-all').textContent = shops.length;
     $('#st-on').textContent = shops.filter((s) => s.status === 'active').length;
     $('#st-off').textContent = shops.filter((s) => s.status !== 'active').length;
@@ -155,6 +177,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
       return el('tr', {},
         el('td', {}, el('div', { className: 'nm', textContent: s.name }), el('div', { className: 'id', textContent: `/s/${s.id}/` })),
         el('td', {}, el('span', { className: `tag ${on ? 'on' : 'off'}`, textContent: on ? '公開中' : '停止中' })),
+        el('td', {}, el('span', { className: `tag ${s.adminEnabled ? 'on' : 'none'}`, textContent: s.adminEnabled ? '付与済み' : '未付与' })),
+        el('td', {}, s.domain ? el('a', { textContent: s.domain, href: `https://${s.domain}/`, target: '_blank', rel: 'noopener' }) : '—'),
         el('td', { textContent: s.tel || '—' }),
         el('td', { textContent: `${s.castOn}人 / 在籍${s.castAll}人` }),
         el('td', { textContent: day(s.createdAt) }),
@@ -163,6 +187,8 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
         el('td', {}, el('div', { className: 'memo', textContent: s.memo || '' })),
         el('td', { className: 'act' },
           a('サイト', `/s/${s.id}/`), a('管理画面', `/s/${s.id}/admin/`),
+          s.adminEnabled ? b('再発行', 'sub', () => grant(s, true)) : b('管理画面を付与', '', () => grant(s, false)),
+          s.adminEnabled ? b('付与を取り消す', 'sub', () => revoke(s)) : '',
           b('編集', 'sub', () => openEdit(s)),
           b(on ? '停止する' : '公開に戻す', 'sub', () => toggle(s)),
           b('削除', 'ng', () => remove(s))));
@@ -178,6 +204,25 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
     try { await fn(); } catch (er) { if (er.status === 401) return location.reload(); if (msgEl) msgEl.textContent = er.message; else alert(er.message); }
   };
 
+  function issue(shop, pw) {
+    const base = shop.domain ? `https://${shop.domain}` : `${location.origin}/s/${shop.id}`;
+    $('#i-text').value = [`店舗名：${shop.name}`, `サイト：${base}/`, `店舗管理画面：${base}/admin/`, `パスワード：${pw}`, '', '※ログイン後、「パスワード変更」から必ず変更してください。'].join('\n');
+    $('#i-msg').textContent = '';
+    $('#dlg-issue').showModal();
+  }
+  $('#i-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('#i-text').value); } catch (e) { $('#i-text').select(); document.execCommand('copy'); }
+    $('#i-msg').textContent = 'コピーしました。';
+  };
+  async function grant(s, re) {
+    if (re && !confirm(`「${s.name}」の管理画面パスワードを再発行しますか？\n今のパスワードは使えなくなります。`)) return;
+    try { const j = await call('PATCH', `/api/master/shops/${s.id}`, re ? { reissue: true } : { adminEnabled: true }); await load(); issue(s, j.issued.password); }
+    catch (e) { alert(e.message); }
+  }
+  async function revoke(s) {
+    if (!confirm(`「${s.name}」の店舗管理画面の付与を取り消しますか？\n店舗側はログインできなくなります（サイトと内容はそのまま残ります）。`)) return;
+    try { await call('PATCH', `/api/master/shops/${s.id}`, { adminEnabled: false }); await load(); } catch (e) { alert(e.message); }
+  }
   async function toggle(s) {
     const on = s.status === 'active';
     if (on && !confirm(`「${s.name}」を停止しますか？\nサイトは「準備中」の表示になります（データは残ります）。`)) return;
@@ -190,25 +235,24 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
     try { await call('DELETE', `/api/master/shops/${s.id}`); await load(); } catch (e) { alert(e.message); }
   }
   function openEdit(s) {
-    editing = s; $('#e-id').textContent = `（${s.id}）`; $('#e-name').value = s.name; $('#e-memo').value = s.memo || ''; $('#e-pw').value = ''; $('#e-msg').textContent = '';
+    editing = s; $('#e-id').textContent = `（${s.id}）`; $('#e-name').value = s.name; $('#e-memo').value = s.memo || ''; $('#e-domain').value = s.domain || ''; $('#e-msg').textContent = '';
     $('#dlg-edit').showModal();
   }
   $('#e-ok').onclick = guard(async () => {
-    const b = { name: $('#e-name').value, memo: $('#e-memo').value };
-    if ($('#e-pw').value) b.password = $('#e-pw').value;
+    const b = { name: $('#e-name').value, memo: $('#e-memo').value, domain: $('#e-domain').value };
     await call('PATCH', `/api/master/shops/${editing.id}`, b);
     $('#dlg-edit').close(); await load();
   }, $('#e-msg'));
 
   $('#btn-new').onclick = () => {
-    $('#n-id').value = $('#n-name').value = ''; $('#n-msg').textContent = '';
-    const a = new Uint8Array(9); crypto.getRandomValues(a);
-    $('#n-pw').value = btoa(String.fromCharCode(...a)).replace(/[+/=]/g, 'x');
+    $('#n-id').value = $('#n-name').value = ''; $('#n-msg').textContent = ''; $('#n-grant').checked = true;
     $('#dlg-new').showModal();
   };
   $('#n-ok').onclick = guard(async () => {
-    await call('POST', '/api/master/shops', { id: $('#n-id').value, name: $('#n-name').value, password: $('#n-pw').value });
+    const name = $('#n-name').value.trim();
+    const j = await call('POST', '/api/master/shops', { id: $('#n-id').value, name, grantAdmin: $('#n-grant').checked });
     $('#dlg-new').close(); await load();
+    if (j.issued) issue({ id: j.issued.id, name, domain: '' }, j.issued.password);
   }, $('#n-msg'));
 
   $('#btn-pw').onclick = () => { $('#p-cur').value = $('#p-new').value = ''; $('#p-msg').textContent = ''; $('#p-msg').className = 'msg ng'; $('#dlg-pw').showModal(); };
@@ -216,6 +260,15 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
     await call('POST', '/api/master/password', { current: $('#p-cur').value, next: $('#p-new').value });
     $('#p-cur').value = $('#p-new').value = ''; $('#p-msg').className = 'msg ok'; $('#p-msg').textContent = '変更しました。';
   }, $('#p-msg'));
+
+  $('#btn-set').onclick = async () => {
+    try { const j = await call('GET', '/api/master/settings'); $('#s-cname').value = j.settings.cnameTarget || ''; $('#s-ip').value = j.settings.ip || ''; $('#s-msg').textContent = ''; $('#dlg-set').showModal(); }
+    catch (e) { alert(e.message); }
+  };
+  $('#s-ok').onclick = guard(async () => {
+    await call('PUT', '/api/master/settings', { cnameTarget: $('#s-cname').value, ip: $('#s-ip').value });
+    $('#dlg-set').close();
+  }, $('#s-msg'));
 
   $('#q').oninput = draw;
   $('#login form').onsubmit = async (e) => {

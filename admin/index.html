@@ -63,6 +63,13 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
 .imgf .thumb{width:96px;height:96px;border:1px dashed #bbb;border-radius:3px;background:#eee center/cover no-repeat;display:grid;place-items:center;font-size:11px;color:#888}
 .imgf .ctl{display:grid;gap:6px}
 .imgf span.l{font-size:12px;color:var(--gray)}
+.dns{margin-top:18px}
+.dns table{border-collapse:collapse;margin:10px 0 16px;width:100%}
+.dns th,.dns td{border:1px solid var(--line);padding:8px 12px;text-align:left;font-size:13px}
+.dns th{background:#fafafb;font-weight:500;color:var(--gray);font-size:12px}
+.dns td{font-family:ui-monospace,Menlo,monospace}
+.st{display:inline-block;padding:1px 12px;border-radius:20px;border:1px solid;font-size:12px}
+.st.ok{color:var(--ok)}.st.ng{color:var(--ng)}.st.wait{color:#8a6100}
 @media(max-width:760px){
   .wrap{grid-template-columns:1fr;padding:14px 12px 80px}
   nav#tabs{position:static;display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}
@@ -102,9 +109,10 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
 <script>
 (() => {
   'use strict';
-  const ID = (location.pathname.match(/^\/s\/([a-z0-9-]+)\/admin/) || [])[1];
-  const API = `/api/shop/${ID}`;
-  const SITE = `/s/${ID}/`;
+  // 通常は /s/<店舗ID>/admin/、独自ドメインでは /admin/ で開かれます
+  let ID = (location.pathname.match(/^\/s\/([a-z0-9-]+)\/admin/) || [])[1];
+  let API = `/api/shop/${ID}`;
+  let SITE = `/s/${ID}/`;
   const $ = (s) => document.querySelector(s);
   const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); kids.forEach((k) => e.append(k)); return e; };
   let data = null, dirty = false, tab = 0;
@@ -138,6 +146,7 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
     { key: 'rooms', title: '店内のご案内', list: true, add: '写真を追加', nameOf: (x) => x.caption, blank: { en: '', caption: '', image: '' },
       fields: [T('en', '英字（例 Lounge）', { half: 1 }), T('caption', '説明', { half: 1 }), { k: 'image', label: '写真（縦長 4:5 推奨）', type: 'image' }] },
     { key: 'recruit', title: '求人情報', fields: [T('title', '見出し'), A('body', '本文')] },
+    { key: '_domain', title: '独自ドメイン', desc: 'お持ちのドメイン（例 www.example.com）で、このサイトを表示できます。', custom: 'domain' },
     { key: '_pw', title: 'パスワード変更', custom: 'password' },
   ];
 
@@ -209,6 +218,7 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
     [...$('#tabs').children].forEach((b, i) => b.classList.toggle('on', i === tab));
 
     if (sc.custom === 'password') return passwordPanel(p);
+    if (sc.custom === 'domain') return domainPanel(p);
     if (sc.lines) { return p.append(field(data, { k: sc.key, label: sc.label, type: 'lines' })); }
     if (!sc.list) { data[sc.key] = data[sc.key] || {}; return fieldsInto(p, data[sc.key], sc.fields); }
 
@@ -228,6 +238,47 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
       p.append(box);
     });
     if (!sc.top) p.append(add);
+  }
+  function domainPanel(p) {
+    const inp = el('input', { type: 'text', placeholder: '例: www.example.com', autocomplete: 'off' });
+    const save = el('button', { type: 'button', className: 'btn', textContent: 'このドメインを設定する' });
+    const clear = el('button', { type: 'button', className: 'btn sub', textContent: '解除する' });
+    const check = el('button', { type: 'button', className: 'btn sub', textContent: '接続を確認する' });
+    const msg = el('p', { className: 'msg' });
+    const guide = el('div', { className: 'dns' });
+    const show = (j) => {
+      inp.value = j.domain || '';
+      clear.hidden = check.hidden = !j.domain;
+      guide.replaceChildren();
+      if (!j.domain) return;
+      const t = j.target || {}, st = j.check ? j.check.status : '';
+      const sub = j.domain.split('.').length > 2 ? j.domain.split('.')[0] : '@';
+      const label = { ok: ['ok', '接続できています'], notfound: ['wait', 'DNSの設定がまだ見つかりません'], mismatch: ['ng', 'DNSの向き先が違います'], 'no-target': ['wait', '配布元が接続先をまだ設定していません'] }[st] || ['wait', '確認中'];
+      guide.append(el('p', {}, '現在の状態：', el('span', { className: `st ${label[0]}`, textContent: label[1] })));
+      if (st === 'ok') {
+        guide.append(el('p', {}, 'サイト：', el('a', { href: `https://${j.domain}/`, target: '_blank', rel: 'noopener', textContent: `https://${j.domain}/` }),
+          '　管理画面：', el('a', { href: `https://${j.domain}/admin/`, target: '_blank', rel: 'noopener', textContent: `https://${j.domain}/admin/` })));
+        return;
+      }
+      if (st === 'no-target') { guide.append(el('p', { className: 'hint', textContent: 'DNSに設定する値がまだ決まっていません。配布元（管理会社）へお問い合わせください。' })); return; }
+      guide.append(el('p', { textContent: 'ドメインを取得した会社（お名前.com、ムームードメイン など）の「DNS設定」で、次のどちらか1つを登録してください。' }));
+      const rows = [];
+      if (t.cnameTarget && sub !== '@') rows.push(['CNAME', sub, t.cnameTarget]);
+      if (t.ip) rows.push(['A', sub, t.ip]);
+      if (!rows.length && t.cnameTarget) rows.push(['CNAME（または ALIAS）', sub, t.cnameTarget]);
+      const tb = el('table', {}, el('tr', {}, el('th', { textContent: '種類' }), el('th', { textContent: 'ホスト名' }), el('th', { textContent: '値（向き先）' })));
+      rows.forEach((r) => tb.append(el('tr', {}, ...r.map((c) => el('td', { textContent: c })))));
+      guide.append(tb, el('p', { className: 'hint', textContent: `登録してから反映まで、数分〜最大1日ほどかかることがあります。${j.check && j.check.found.length ? `（今の向き先: ${j.check.found.join(', ')}）` : ''}` }));
+    };
+    const run = (fn) => async () => {
+      msg.className = 'msg'; msg.textContent = '確認中…';
+      try { show(await fn()); msg.textContent = ''; } catch (e) { msg.className = 'msg ng'; msg.textContent = e.message; }
+    };
+    save.onclick = run(() => call('PUT', `${API}/domain`, { domain: inp.value }));
+    clear.onclick = () => { if (confirm('独自ドメインの設定を解除しますか？')) run(() => call('PUT', `${API}/domain`, { domain: '' }))(); };
+    check.onclick = run(() => call('GET', `${API}/domain`));
+    p.append(el('label', { className: 'f' }, el('span', { textContent: '接続するドメイン' }), inp), el('div', {}, save, ' ', check, ' ', clear), msg, guide);
+    run(() => call('GET', `${API}/domain`))();
   }
   function passwordPanel(p) {
     const cur = el('input', { type: 'password', autocomplete: 'current-password' });
@@ -257,7 +308,6 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
     $('#login').style.display = 'none'; $('#app').style.display = 'block';
     mark(false); render();
   }
-  $('#login-id').textContent = ID ? `（${ID}）` : '';
   $('#login form').onsubmit = async (e) => {
     e.preventDefault();
     try { await call('POST', `${API}/login`, { password: $('#pw').value }); $('#pw').value = ''; $('#login-msg').textContent = ''; await load(); }
@@ -273,7 +323,14 @@ section.panel>p.d{color:var(--gray);font-size:12.5px;margin:0 0 22px}
     if (dirty && !confirm('保存していない変更があります。ログアウトしますか？')) return;
     dirty = false; await call('POST', `${API}/logout`).catch(() => {}); location.reload();
   };
-  load().catch(() => {}); // すでにログイン済みならそのまま開く
+  (async () => {
+    if (!ID) { // 独自ドメインで開かれたとき：どの店舗かをサーバーに聞く
+      const j = await call('GET', '/api/host').catch(() => ({}));
+      ID = j.shop; API = `/api/shop/${ID}`; SITE = '/';
+    }
+    $('#login-id').textContent = ID ? `（${ID}）` : '';
+    load().catch(() => {}); // すでにログイン済みならそのまま開く
+  })();
 })();
 </script>
 </body>

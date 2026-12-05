@@ -13,6 +13,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const dns = require('dns').promises;
 
 const ROOT = __dirname;
 const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
@@ -22,6 +23,8 @@ const MASTER_FILE = path.join(DATA, 'master.json');
 const PW_FILE = path.join(DATA, '初期パスワード.txt');
 const PORT = Number(process.env.PORT) || 8841;
 const ID_RE = /^[a-z0-9][a-z0-9-]{1,29}$/;
+const DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
+const IP_RE = /^(\d{1,3}\.){3}\d{1,3}$/;
 const RESERVED = new Set(['admin', 'master', 'api', 'uploads', 'trash']);
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const IMG_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
@@ -47,12 +50,15 @@ let master;
 const saveMaster = () => writeJson(MASTER_FILE, master);
 const shopDir = (id) => path.join(SHOPS, id);
 const findShop = (id) => master.shops.find((s) => s.id === id);
-function createShop(id, name, pw) {
+const adminOn = (s) => s.adminEnabled !== false;
+const hostOf = (req) => String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
+const shopByHost = (host) => (host && master.shops.find((s) => s.domain && s.domain === host)) || null;
+function createShop(id, name, pw, grant = true) {
   fs.mkdirSync(path.join(shopDir(id), 'uploads'), { recursive: true });
   const c = readJson(path.join(ROOT, 'content.json'), {});
   if (name) { c.shop = c.shop || {}; c.shop.name = name; }
   writeJson(path.join(shopDir(id), 'content.json'), c);
-  const shop = { id, name: name || id, status: 'active', memo: '', pw: hashPw(pw), createdAt: now(), updatedAt: now(), lastLogin: null };
+  const shop = { id, name: name || id, status: 'active', memo: '', adminEnabled: !!grant, domain: '', pw: hashPw(pw), createdAt: now(), updatedAt: now(), lastLogin: null };
   master.shops.push(shop);
   saveMaster();
   return shop;
@@ -60,9 +66,10 @@ function createShop(id, name, pw) {
 function boot() {
   fs.mkdirSync(SHOPS, { recursive: true });
   master = readJson(MASTER_FILE, null);
+  if (master && !master.settings) master.settings = { cnameTarget: '', ip: '' };
   if (!master) {
     const mpw = randPw(), dpw = randPw();
-    master = { pw: hashPw(mpw), shops: [] };
+    master = { pw: hashPw(mpw), settings: { cnameTarget: '', ip: '' }, shops: [] };
     saveMaster();
     createShop('demo', 'ARGENT', dpw);
     fs.writeFileSync(PW_FILE, [
@@ -102,7 +109,8 @@ function endSession(req, res, name) {
   res.setHeader('Set-Cookie', `${name}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
 }
 const isMaster = (req) => !!session(req, 'sid_master');
-const canShop = (req, id) => { const s = session(req, 'sid_shop'); return isMaster(req) || !!(s && s.shop === id); };
+const canShop = (req, id) => { const s = session(req, 'sid_shop'), sh = findShop(id); return isMaster(req) || !!(s && s.shop === id && sh && adminOn(sh)); };
+const dropShopSessions = (id) => sessions.forEach((s, k) => { if (s.shop === id) sessions.delete(k); });
 function locked(ip) { const f = fails.get(ip); return !!(f && f.until > Date.now()); }
 function fail(ip) {
   const f = fails.get(ip) || { n: 0, until: 0 };
@@ -140,9 +148,35 @@ const closed = (name) => `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0a;color:#7a7a7a;font-family:serif;text-align:center;letter-spacing:.2em">
 <div><p style="color:#fff;font-size:28px;letter-spacing:.3em">${String(name).replace(/[&<>"']/g, '')}</p><p style="font-size:13px">ただいま準備中です。</p></div></body></html>`;
 
+/* ---------- 独自ドメイン ---------- */
+async function checkDomain(domain) {
+  const st = master.settings;
+  if (!st.cnameTarget && !st.ip) return { status: 'no-target', found: [] };
+  const q = (fn) => fn.catch(() => []);
+  const [c, a] = await Promise.all([q(dns.resolveCname(domain)), q(dns.resolve4(domain))]);
+  const ips = st.ip ? [st.ip] : [];
+  if (st.cnameTarget) ips.push(...await q(dns.resolve4(st.cnameTarget)));
+  const ok = c.some((x) => x.replace(/\.$/, '').toLowerCase() === st.cnameTarget) || a.some((x) => ips.includes(x));
+  return { status: ok ? 'ok' : (a.length || c.length ? 'mismatch' : 'notfound'), found: [...c, ...a] };
+}
+function domainError(domain, selfId) {
+  if (!DOMAIN_RE.test(domain)) return 'ドメインの形式が正しくありません。（例: www.example.com）';
+  if (domain === master.settings.cnameTarget) return 'そのドメインは使えません。';
+  if (master.shops.some((s) => s.id !== selfId && s.domain === domain)) return 'そのドメインはすでに別の店舗で使われています。';
+  return '';
+}
+
 /* ---------- API ---------- */
-async function api(req, res, parts, ip) {
+async function api(req, res, parts, ip, hostShop) {
   const m = req.method;
+  if (parts[1] === 'host' && m === 'GET') return json(res, 200, { shop: hostShop ? hostShop.id : null });
+  if (parts[1] === 'domain-check' && m === 'GET') {
+    // 証明書を自動発行するリバースプロキシ（Caddy の on_demand_tls など）からの問い合わせ用
+    const d = String(new URL(req.url, 'http://x').searchParams.get('domain') || '').toLowerCase();
+    const sh = shopByHost(d);
+    return send(res, sh && sh.status === 'active' ? 200 : 404, sh ? 'ok' : 'unknown');
+  }
+  if (hostShop && !(parts[1] === 'shop' && parts[2] === hostShop.id)) return err(res, 404, 'Not Found');
   /* --- マスター --- */
   if (parts[1] === 'master') {
     const act = parts[2];
@@ -162,12 +196,21 @@ async function api(req, res, parts, ip) {
       master.pw = hashPw(b.next); saveMaster();
       return json(res, 200, { ok: true });
     }
+    if (act === 'settings' && m === 'GET') return json(res, 200, { settings: master.settings });
+    if (act === 'settings' && m === 'PUT') {
+      const b = await body(req, 1e4);
+      const cn = String(b.cnameTarget || '').trim().toLowerCase().replace(/\.$/, ''), ipv = String(b.ip || '').trim();
+      if (cn && !DOMAIN_RE.test(cn)) return err(res, 400, '接続先ホスト名の形式が正しくありません。（例: sites.example.com）');
+      if (ipv && !IP_RE.test(ipv)) return err(res, 400, 'IPアドレスの形式が正しくありません。（例: 203.0.113.10）');
+      master.settings = { cnameTarget: cn, ip: ipv }; saveMaster();
+      return json(res, 200, { ok: true });
+    }
     if (act === 'shops') {
       const id = parts[3];
       if (!id && m === 'GET') {
         return json(res, 200, { shops: master.shops.map((s) => {
           const c = readJson(path.join(shopDir(s.id), 'content.json'), {});
-          return { id: s.id, name: s.name, status: s.status, memo: s.memo, createdAt: s.createdAt, updatedAt: s.updatedAt, lastLogin: s.lastLogin,
+          return { id: s.id, name: s.name, status: s.status, memo: s.memo, adminEnabled: adminOn(s), domain: s.domain || '', createdAt: s.createdAt, updatedAt: s.updatedAt, lastLogin: s.lastLogin,
             tel: (c.shop && c.shop.tel) || '', castOn: Array.isArray(c.cast) ? c.cast.filter((x) => x.on !== false).length : 0, castAll: Array.isArray(c.cast) ? c.cast.length : 0 };
         }) });
       }
@@ -177,9 +220,9 @@ async function api(req, res, parts, ip) {
         if (!ID_RE.test(nid) || RESERVED.has(nid)) return err(res, 400, '店舗IDは半角の英小文字・数字・ハイフンで2〜30文字にしてください。');
         if (findShop(nid) || fs.existsSync(shopDir(nid))) return err(res, 400, 'その店舗IDはすでに使われています。');
         if (!String(b.name || '').trim()) return err(res, 400, '店舗名を入力してください。');
-        if (String(b.password || '').length < 8) return err(res, 400, 'パスワードは8文字以上にしてください。');
-        createShop(nid, String(b.name).trim().slice(0, 60), b.password);
-        return json(res, 200, { ok: true });
+        const grant = b.grantAdmin !== false, pw = randPw();
+        createShop(nid, String(b.name).trim().slice(0, 60), pw, grant);
+        return json(res, 200, { ok: true, issued: grant ? { id: nid, password: pw } : null });
       }
       const shop = id && findShop(id);
       if (!shop) return err(res, 404, '店舗が見つかりません。');
@@ -188,20 +231,28 @@ async function api(req, res, parts, ip) {
         if (typeof b.name === 'string' && b.name.trim()) shop.name = b.name.trim().slice(0, 60);
         if (typeof b.memo === 'string') shop.memo = b.memo.slice(0, 500);
         if (b.status === 'active' || b.status === 'suspended') shop.status = b.status;
-        if (b.password != null) {
-          if (String(b.password).length < 8) return err(res, 400, 'パスワードは8文字以上にしてください。');
-          shop.pw = hashPw(b.password);
-          sessions.forEach((s, k) => { if (s.shop === shop.id) sessions.delete(k); });
+        if (typeof b.domain === 'string') {
+          const d = b.domain.trim().toLowerCase();
+          if (d) { const e = domainError(d, shop.id); if (e) return err(res, 400, e); }
+          shop.domain = d;
+        }
+        let issued = null;
+        if (b.adminEnabled === false) { shop.adminEnabled = false; dropShopSessions(shop.id); }
+        // 付与・再発行のたびに新しいパスワードを作り、この応答で一度だけ返します
+        if (b.adminEnabled === true || b.reissue === true) {
+          const pw = randPw();
+          shop.adminEnabled = true; shop.pw = hashPw(pw); dropShopSessions(shop.id);
+          issued = { id: shop.id, password: pw };
         }
         saveMaster();
-        return json(res, 200, { ok: true });
+        return json(res, 200, { ok: true, issued });
       }
       if (m === 'DELETE') {
         // 完全には消さず、data/trash/ に退避します（元に戻せるように）
         fs.mkdirSync(TRASH, { recursive: true });
         if (fs.existsSync(shopDir(shop.id))) fs.renameSync(shopDir(shop.id), path.join(TRASH, `${shop.id}-${Date.now()}`));
         master.shops = master.shops.filter((s) => s !== shop); saveMaster();
-        sessions.forEach((s, k) => { if (s.shop === shop.id) sessions.delete(k); });
+        dropShopSessions(shop.id);
         return json(res, 200, { ok: true });
       }
     }
@@ -213,6 +264,7 @@ async function api(req, res, parts, ip) {
     if (!shop) return err(res, 404, '店舗が見つかりません。');
     if (act === 'login' && m === 'POST') {
       if (locked(ip)) return err(res, 429, '試行回数が多すぎます。5分ほど待ってからお試しください。');
+      if (!adminOn(shop)) return err(res, 403, 'この店舗の管理画面は現在ご利用いただけません。配布元へお問い合わせください。');
       const b = await body(req, 1e4);
       if (!checkPw(b.password, shop.pw)) { fail(ip); return err(res, 401, 'パスワードが違います。'); }
       shop.lastLogin = now(); saveMaster();
@@ -222,7 +274,7 @@ async function api(req, res, parts, ip) {
     if (act === 'logout' && m === 'POST') { endSession(req, res, 'sid_shop'); return json(res, 200, { ok: true }); }
     if (!canShop(req, id)) return err(res, 401, 'ログインが必要です。');
     const cf = path.join(shopDir(id), 'content.json');
-    if (act === 'content' && m === 'GET') return json(res, 200, { id, name: shop.name, status: shop.status, byMaster: isMaster(req), content: readJson(cf, {}) });
+    if (act === 'content' && m === 'GET') return json(res, 200, { id, name: shop.name, status: shop.status, domain: shop.domain || '', byMaster: isMaster(req), content: readJson(cf, {}) });
     if (act === 'content' && m === 'PUT') {
       const b = await body(req, 5e5);
       if (!b || typeof b.content !== 'object' || Array.isArray(b.content)) return err(res, 400, '内容の形式が正しくありません。');
@@ -230,6 +282,17 @@ async function api(req, res, parts, ip) {
       if (b.content.shop && typeof b.content.shop.name === 'string' && b.content.shop.name.trim()) shop.name = b.content.shop.name.trim().slice(0, 60);
       shop.updatedAt = now(); saveMaster();
       return json(res, 200, { ok: true });
+    }
+    if (act === 'domain') {
+      const info = async () => ({ domain: shop.domain || '', target: master.settings, check: shop.domain ? await checkDomain(shop.domain) : null });
+      if (m === 'GET') return json(res, 200, await info());
+      if (m === 'PUT') {
+        const b = await body(req, 1e4);
+        const d = String(b.domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (d) { const e = domainError(d, id); if (e) return err(res, 400, e); }
+        shop.domain = d; saveMaster();
+        return json(res, 200, await info());
+      }
     }
     if (act === 'upload' && m === 'POST') {
       const b = await body(req, 8e6);
@@ -260,11 +323,13 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   let p;
   try { p = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, 'Bad Request'); }
-  const parts = p.split('/').filter(Boolean);
+  let parts = p.split('/').filter(Boolean);
   const ip = req.socket.remoteAddress || '';
+  const hostShop = shopByHost(hostOf(req));   // 独自ドメインで来たときは、その店舗
+  const base = hostShop ? '' : null;          // 独自ドメインでは /s/<ID> を付けない
 
   if (parts[0] === 'api') {
-    try { return await api(req, res, parts, ip); }
+    try { return await api(req, res, parts, ip, hostShop); }
     catch (e) {
       if (e.message === 'size') return err(res, 413, 'データが大きすぎます。');
       if (e.message === 'type' || e.message === 'json') return err(res, 400, '送信形式が正しくありません。');
@@ -272,23 +337,24 @@ async function handle(req, res) {
     }
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
-  if (parts.length === 0) return send(res, 302, '', undefined, { Location: '/master/' });
+  if (hostShop) { if (parts[0] === 's') return send(res, 404, 'Not Found'); parts = ['s', hostShop.id, ...parts]; }
+  else if (parts.length === 0) return send(res, 302, '', undefined, { Location: '/master/' });
 
-  if (parts[0] === 'master') {
+  if (parts[0] === 'master' && !hostShop) {
     if (!p.endsWith('/') && parts.length === 1) return send(res, 302, '', undefined, { Location: '/master/' });
     if (parts.length === 1) return file(res, path.join(ROOT, 'master', 'index.html'));
     return file(res, path.join(ROOT, 'master', ...parts.slice(1)), path.join(ROOT, 'master'));
   }
   if (parts[0] === 's' && ID_RE.test(parts[1] || '')) {
-    const id = parts[1], shop = findShop(id), rest = parts.slice(2);
+    const id = parts[1], shop = findShop(id), rest = parts.slice(2), pre = base === null ? `/s/${id}` : base;
     if (!shop) return send(res, 404, 'Not Found');
     if (rest[0] === 'admin') {
-      if (rest.length === 1 && !p.endsWith('/')) return send(res, 302, '', undefined, { Location: `/s/${id}/admin/` });
+      if (rest.length === 1 && !p.endsWith('/')) return send(res, 302, '', undefined, { Location: `${pre}/admin/` });
       if (rest.length === 1) return file(res, path.join(ROOT, 'admin', 'index.html'));
       return file(res, path.join(ROOT, 'admin', ...rest.slice(1)), path.join(ROOT, 'admin'));
     }
     if (shop.status !== 'active' && !canShop(req, id)) return send(res, 503, closed(shop.name), MIME['.html']);
-    if (rest.length === 0 && !p.endsWith('/')) return send(res, 302, '', undefined, { Location: `/s/${id}/` });
+    if (rest.length === 0 && !p.endsWith('/')) return send(res, 302, '', undefined, { Location: `${pre}/` });
     if (rest.length === 0) return file(res, path.join(ROOT, 'index.html'));
     if (rest.length === 1 && SITE_FILES.has(rest[0])) return file(res, path.join(ROOT, rest[0]));
     if (rest.length === 1 && rest[0] === 'content.json') return file(res, path.join(shopDir(id), 'content.json'));
