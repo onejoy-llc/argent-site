@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARGENT（アルジャン）｜店舗型 オフィシャルサイト</title>
+<meta name="description" content="ARGENT（アルジャン）のオフィシャルサイト。本日の出勤、料金システム、店内のご案内、アクセスをご覧いただけます。">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Quicksand:wght@400;500&family=Shippori+Mincho:wght@400;500&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+
+<!-- ローディング -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-logo"><span class="logo-main">ARGENT</span><span class="logo-sub">PREMIUM PRIVATE SALON</span></div>
+</div>
+
+<!-- 年齢確認 -->
+<div id="agegate" role="dialog" aria-modal="true" aria-label="年齢確認">
+  <canvas class="silk" data-tone="light"></canvas>
+  <div class="agegate-inner">
+    <div class="agegate-logo"><span class="logo-main">ARGENT</span><span class="logo-sub">PREMIUM PRIVATE SALON</span></div>
+    <div class="agegate-buttons">
+      <button type="button" id="age-enter">18歳以上（入場）</button>
+      <a href="https://www.google.co.jp/" id="age-leave">18歳未満（退場）</a>
+    </div>
+    <p class="agegate-note">ARGENT のオフィシャルサイトです。<br>当サイトは成人向けの内容を含むため、18歳未満の方の閲覧を固くお断りいたします。<br>18歳未満の方は速やかにご退場ください。</p>
+  </div>
+</div>
+
+<!-- ヘッダー -->
+<header id="header">
+  <a href="#top" class="header-logo"><span class="logo-main">ARGENT</span></a>
+  <div class="header-right">
+    <div class="header-info">
+      <span><i>OPEN /</i> 10:00 ～ 24:00</span>
+      <span><i>TEL /</i> 000-000-0000</span>
+    </div>
+    <nav class="gnav" aria-label="メインメニュー">
+      <a href="#top" data-en="TOP">トップページ</a>
+      <a href="#cast" data-en="CAST">本日の出勤</a>
+      <a href="#system" data-en="SYSTEM">料金システム</a>
+      <a href="#room" data-en="ROOM">店内のご案内</a>
+      <a href="#news" data-en="NEWS">新着情報</a>
+      <a href="#access" data-en="ACCESS">アクセス</a>
+      <a href="#recruit" data-en="RECRUIT">求人情報</a>
+    </nav>
+  </div>
+  <button type="button" class="burger" aria-label="メニューを開く" aria-expanded="false"><span></span><span></span></button>
+</header>
+
+<!-- スマホメニュー -->
+<div id="drawer" aria-hidden="true">
+  <nav>
+    <a href="#top"><b>TOP</b>トップページ</a>
+    <a href="#concept"><b>CONCEPT</b>コンセプト</a>
+    <a href="#cast"><b>CAST</b>本日の出勤</a>
+    <a href="#system"><b>SYSTEM</b>料金システム</a>
+    <a href="#room"><b>ROOM</b>店内のご案内</a>
+    <a href="#news"><b>NEWS</b>新着情報</a>
+    <a href="#access"><b>ACCESS</b>アクセス</a>
+    <a href="#recruit"><b>RECRUIT</b>求人情報</a>
+  </nav>
+  <a class="drawer-tel" href="tel:0000000000">000-000-0000</a>
+  <p class="drawer-open">OPEN / 10:00 ～ 24:00</p>
+</div>
+
+<!-- メインビジュアル -->
+<section id="top" class="hero">
+  <div class="hero-slides">
+    <div class="hero-slide is-active"><canvas class="silk" data-tone="light" data-seed="1"></canvas></div>
+    <div class="hero-slide"><canvas class="silk" data-tone="pearl" data-seed="2"></canvas></div>
+    <div class="hero-slide"><canvas class="silk" data-tone="silver" data-seed="3"></canvas></div>
+  </div>
+  <p class="hero-text" data-texts='["Quiet, and beautiful","A private hour, just for you","Less, but better"]'></p>
+  <div class="hero-dots" role="tablist" aria-label="スライド切替"></div>
+  <div class="scroll-sign"><p>SCROLL</p><span></span></div>
+</section>
+
+<main>
+  <!-- リード -->
+  <section class="lead">
+    <h2 class="js-fade">静けさの中で過ごす、上質なひととき。</h2>
+    <p class="js-fade">ARGENT（アルジャン）は、全室個室・完全予約優先の店舗型サロンです。<br>
+    受付からお部屋まで、他のお客様と顔を合わせにくい動線をご用意しました。<br>
+    落ち着いた空間と、丁寧なおもてなしでお迎えいたします。</p>
+  </section>
+
+  <!-- コンセプト：全面 -->
+  <section id="concept" class="block block-full">
+    <div class="block-full-bg js-parallax"><canvas class="silk" data-tone="dark" data-seed="7"></canvas></div>
+    <div class="block-full-text">
+      <h2><span class="mask">良い時間は、空間からはじまる。</span></h2>
+      <div class="js-fade-down">
+        <p>照明、香り、音、肌に触れるリネンの質感まで。<br>
+        細部のひとつひとつを整えることが、<br>心からくつろげる時間につながると考えています。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- コンセプト：左 -->
+  <section class="block block-split">
+    <figure class="block-img js-reveal"><div class="ph ph-a js-parallax-in"><span>PHOTO<small>店内イメージ（差し替え）</small></span></div></figure>
+    <div class="block-meta">
+      <div class="block-en js-fade-up">Private</div>
+      <h2><span class="mask">全室個室。人目を気にせず、ゆっくりと。</span></h2>
+      <div class="js-fade-down">
+        <p>待合室は半個室のブース式。ご案内のタイミングもスタッフが調整いたしますので、
+        はじめての方も安心してお越しいただけます。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- コンセプト：右 -->
+  <section class="block block-split is-right">
+    <figure class="block-img js-reveal"><div class="ph ph-b js-parallax-in"><span>PHOTO<small>お部屋イメージ（差し替え）</small></span></div></figure>
+    <div class="block-meta">
+      <div class="block-en js-fade-up">Quality</div>
+      <h2><span class="mask">選び抜かれたキャストが、お迎えします。</span></h2>
+      <div class="js-fade-down">
+        <p>面接と研修を重ねたキャストのみが在籍。
+        写真と実際の印象に差が出ないよう、プロフィールは誠実にご紹介しています。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- コンセプト：左 -->
+  <section class="block block-split">
+    <figure class="block-img js-reveal"><div class="ph ph-c js-parallax-in"><span>PHOTO<small>受付イメージ（差し替え）</small></span></div></figure>
+    <div class="block-meta">
+      <div class="block-en js-fade-up">Honest</div>
+      <h2><span class="mask">明朗会計。表示料金以外はいただきません。</span></h2>
+      <div class="js-fade-down">
+        <p>料金はすべて受付で事前にご説明。
+        追加料金が発生する場合も、必ずその場でご確認いただいてからのご案内です。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 本日の出勤 -->
+  <section id="cast" class="sec sec-light">
+    <div class="sec-head">
+      <p class="sec-en js-fade-up">Schedule</p>
+      <h2><span class="mask">本日の出勤</span></h2>
+      <p class="sec-count js-fade"><span id="today"></span>の出勤：<b id="cast-count">0</b>人</p>
+    </div>
+    <ul class="cast-list" id="cast-list"></ul>
+    <div class="more js-fade"><a href="#access" class="btn-line"><span>ご予約・お問い合わせ</span></a></div>
+  </section>
+
+  <!-- 料金 -->
+  <section id="system" class="sec">
+    <div class="sec-head">
+      <p class="sec-en js-fade-up">System</p>
+      <h2><span class="mask">料金システム</span></h2>
+    </div>
+    <div class="system-grid">
+      <table class="price js-fade">
+        <caption>コース料金（税込・仮）</caption>
+        <tbody>
+          <tr><th>60<small>min</small></th><td>¥00,000</td></tr>
+          <tr><th>80<small>min</small></th><td>¥00,000</td></tr>
+          <tr><th>100<small>min</small></th><td>¥00,000</td></tr>
+          <tr><th>120<small>min</small></th><td>¥00,000</td></tr>
+        </tbody>
+      </table>
+      <table class="price js-fade">
+        <caption>その他（税込・仮）</caption>
+        <tbody>
+          <tr><th>入会金</th><td>¥0,000</td></tr>
+          <tr><th>指名料</th><td>¥0,000</td></tr>
+          <tr><th>本指名料</th><td>¥0,000</td></tr>
+          <tr><th>延長<small>30min</small></th><td>¥00,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="notes js-fade">
+      <li>表示料金にはお部屋代・サービス料がすべて含まれています。</li>
+      <li>各種クレジットカードをご利用いただけます。</li>
+      <li>18歳未満の方、泥酔されている方のご利用はお断りいたします。</li>
+    </ul>
+
+    <ol class="flow">
+      <li class="js-fade"><i>01</i><b>ご予約</b><span>お電話にてご希望の日時・キャストをお伝えください。</span></li>
+      <li class="js-fade"><i>02</i><b>ご来店・受付</b><span>受付でコースと料金をご確認いただきます。</span></li>
+      <li class="js-fade"><i>03</i><b>待合室</b><span>半個室のブースでお待ちください。</span></li>
+      <li class="js-fade"><i>04</i><b>お部屋へご案内</b><span>キャストがお部屋までご案内いたします。</span></li>
+    </ol>
+  </section>
+
+  <!-- 店内 -->
+  <section id="room" class="sec sec-room">
+    <div class="sec-head">
+      <p class="sec-en js-fade-up">Room</p>
+      <h2><span class="mask">店内のご案内</span></h2>
+    </div>
+    <div class="room-grid">
+      <figure class="js-reveal"><div class="ph ph-d"><span>PHOTO<small>エントランス</small></span></div><figcaption><b>Entrance</b>エントランス・受付</figcaption></figure>
+      <figure class="js-reveal"><div class="ph ph-e"><span>PHOTO<small>待合室</small></span></div><figcaption><b>Lounge</b>半個室の待合室</figcaption></figure>
+      <figure class="js-reveal"><div class="ph ph-f"><span>PHOTO<small>個室</small></span></div><figcaption><b>Private Room</b>全室個室・バス完備</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 新着情報 -->
+  <section id="news" class="sec sec-news">
+    <div class="news-wrap">
+      <div class="news-side">
+        <p class="sec-en js-fade-up">News</p>
+        <h2><span class="mask">新着情報</span></h2>
+      </div>
+      <ul class="news-list">
+        <li class="js-fade"><a href="#news"><time>2026.12.05</time><em>お知らせ</em><p>オフィシャルサイトをリニューアルしました。</p></a></li>
+        <li class="js-fade"><a href="#news"><time>2026.12.01</time><em>イベント</em><p>12月のご新規様限定イベントのご案内（内容は仮）</p></a></li>
+        <li class="js-fade"><a href="#news"><time>2026.11.24</time><em>新人</em><p>新人キャストが入店しました。プロフィールを公開中です。</p></a></li>
+        <li class="js-fade"><a href="#news"><time>2026.11.15</time><em>お知らせ</em><p>年末年始の営業時間について</p></a></li>
+        <li class="js-fade"><a href="#news"><time>2026.11.02</time><em>お知らせ</em><p>個室のリネン・アメニティを一新しました。</p></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- アクセス -->
+  <section id="access" class="sec sec-light">
+    <div class="sec-head">
+      <p class="sec-en js-fade-up">Access</p>
+      <h2><span class="mask">アクセス・ご予約</span></h2>
+    </div>
+    <div class="access-grid">
+      <dl class="shop js-fade">
+        <div><dt>店名</dt><dd>ARGENT（アルジャン）</dd></div>
+        <div><dt>営業時間</dt><dd>10:00 ～ 24:00（最終受付 23:00）</dd></div>
+        <div><dt>定休日</dt><dd>年中無休</dd></div>
+        <div><dt>所在地</dt><dd>〒000-0000　○○県○○市○○町 0-0-0（仮）</dd></div>
+        <div><dt>最寄り駅</dt><dd>○○駅 ○番出口より徒歩0分（仮）</dd></div>
+        <div><dt>駐車場</dt><dd>提携駐車場あり（仮）</dd></div>
+      </dl>
+      <div class="reserve js-fade">
+        <p class="reserve-lead">ご予約・お問い合わせはお電話で</p>
+        <a class="reserve-tel" href="tel:0000000000">000-000-0000</a>
+        <p class="reserve-time">受付時間 / 9:30 ～ 23:00</p>
+        <div class="map-ph"><span>MAP<small>Googleマップをここに埋め込みます</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 求人 -->
+  <section id="recruit" class="recruit">
+    <div class="recruit-bg js-parallax"><canvas class="silk" data-tone="dark" data-seed="11"></canvas></div>
+    <div class="recruit-inner">
+      <p class="sec-en js-fade-up">Recruit</p>
+      <h2><span class="mask">キャスト・スタッフ募集</span></h2>
+      <p class="js-fade-down">未経験の方も歓迎。待遇・勤務時間はお気軽にご相談ください。<br>個室待機・送迎など、安心して働ける環境を整えています。</p>
+      <div class="js-fade"><a href="tel:0000000000" class="btn-line is-white"><span>求人のお問い合わせ</span></a></div>
+    </div>
+  </section>
+</main>
+
+<footer id="footer">
+  <div class="footer-logo"><span class="logo-main">ARGENT</span><span class="logo-sub">PREMIUM PRIVATE SALON</span></div>
+  <p class="footer-info">営業時間：10:00 ～ 24:00　/　TEL：000-000-0000</p>
+  <nav class="footer-nav">
+    <a href="#top">トップページ</a><a href="#cast">本日の出勤</a><a href="#system">料金システム</a><a href="#room">店内のご案内</a><a href="#news">新着情報</a><a href="#access">アクセス</a><a href="#recruit">求人情報</a>
+  </nav>
+  <p class="footer-legal">当店は風俗営業等の規制及び業務の適正化等に関する法律に基づく届出済店舗です。（届出番号：仮）<br>18歳未満の方（高校生を含む）のご利用・閲覧はできません。</p>
+  <small>© 2026 ARGENT</small>
+</footer>
+
+<!-- スマホ固定バー -->
+<div id="spbar">
+  <a href="#cast"><b>CAST</b>本日の出勤</a>
+  <a href="tel:0000000000" class="is-tel"><b>TEL</b>お店に電話する</a>
+  <a href="#system"><b>SYSTEM</b>料金</a>
+</div>
+
+<button type="button" id="totop" aria-label="ページの先頭へ"><span></span></button>
+
+<script src="script.js"></script>
+</body>
+</html>
