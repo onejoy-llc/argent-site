@@ -1,5 +1,5 @@
 # Render 用の設置設定（Blueprint）
-# データ（店舗の内容・写真・パスワード）は disk に保存され、再起動しても消えません。
+# データ（掲載内容・写真・パスワード）は disk に保存され、再起動しても消えません。
 services:
   - type: web
     name: argent-site
@@ -9,7 +9,7 @@ services:
     startCommand: node server.js
     healthCheckPath: /healthz
     envVars:
-      - key: MASTER_PASSWORD  # 最初のマスターパスワード（自動で作られ、Render の画面で確認できます）
+      - key: ADMIN_PASSWORD   # 最初の管理画面パスワード（自動で作られ、Render の画面で確認できます）
         generateValue: true
       - key: TRUST_PROXY
         value: "1"
