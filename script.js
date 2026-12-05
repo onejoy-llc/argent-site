@@ -5,6 +5,14 @@
   const body = document.body;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* ====== 更新（再読み込み）したら必ずTOPから始める ====== */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  toTop();
+  window.addEventListener('load', toTop);
+  window.addEventListener('pageshow', toTop);
+
   /* ====== 本日の出勤（仮データ：ここを書き換える） ====== */
   const CAST = [
     { name: 'れいな', age: 24, t: 160, time: '10:00 - 18:00', badge: 'NEW' },
