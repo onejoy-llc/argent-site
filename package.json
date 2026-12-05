@@ -1,0 +1,8 @@
+{
+  "name": "argent-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "店舗型サイト（複数店舗対応）",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

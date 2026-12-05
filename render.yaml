@@ -1,0 +1,19 @@
+# Render 用の設置設定（Blueprint）
+# データ（店舗の内容・写真・パスワード）は disk に保存され、再起動しても消えません。
+services:
+  - type: web
+    name: argent-site
+    runtime: node
+    plan: 0.5c-512mb          # 月 $7（ディスクを使うため有料プランが必要）
+    buildCommand: "true"      # 追加のインストールは不要
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: MASTER_PASSWORD  # 最初のマスターパスワード（自動で作られ、Render の画面で確認できます）
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+    disk:
+      name: argent-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1               # 月 $0.25/GB（あとから増やせます）

@@ -68,14 +68,16 @@ function boot() {
   master = readJson(MASTER_FILE, null);
   if (master && !master.settings) master.settings = { cnameTarget: '', ip: '' };
   if (!master) {
-    const mpw = randPw(), dpw = randPw();
+    // 本番（Render など）では環境変数 MASTER_PASSWORD を最初のマスターパスワードに使います
+    const envPw = String(process.env.MASTER_PASSWORD || '');
+    const mpw = envPw.length >= 8 ? envPw : randPw(), dpw = randPw();
     master = { pw: hashPw(mpw), settings: { cnameTarget: '', ip: '' }, shops: [] };
     saveMaster();
     createShop('demo', 'ARGENT', dpw);
     fs.writeFileSync(PW_FILE, [
       '初回起動時に自動で作られたパスワードです。ログイン後に必ず変更し、このファイルは削除してください。',
       '',
-      `マスター管理画面   /master/          パスワード: ${mpw}`,
+      `マスター管理画面   /master/          パスワード: ${envPw.length >= 8 ? '（環境変数 MASTER_PASSWORD の値）' : mpw}`,
       `店舗「demo」の管理画面 /s/demo/admin/   パスワード: ${dpw}`,
       '',
     ].join('\n'), { mode: 0o600 });
@@ -324,7 +326,10 @@ async function handle(req, res) {
   let p;
   try { p = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, 'Bad Request'); }
   let parts = p.split('/').filter(Boolean);
-  const ip = req.socket.remoteAddress || '';
+  // 前段に中継（Render など）があるときは、中継が付けた接続元を使う
+  const fwd = process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+  const ip = fwd || req.socket.remoteAddress || '';
+  if (p === '/healthz') return send(res, 200, 'ok');
   const hostShop = shopByHost(hostOf(req));   // 独自ドメインで来たときは、その店舗
   const base = hostShop ? '' : null;          // 独自ドメインでは /s/<ID> を付けない
 
