@@ -144,9 +144,9 @@ function body(req, limit) {
     req.on('error', reject);
   });
 }
-const closed = (name) => `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>準備中</title>
+const closed = (name, previewUrl) => `<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>準備中</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0a;color:#7a7a7a;font-family:serif;text-align:center;letter-spacing:.2em">
-<div><p style="color:#fff;font-size:28px;letter-spacing:.3em">${String(name).replace(/[&<>"']/g, '')}</p><p style="font-size:13px">ただいま準備中です。</p></div></body></html>`;
+<div><p style="color:#fff;font-size:28px;letter-spacing:.3em">${String(name).replace(/[&<>"']/g, '')}</p><p style="font-size:13px">ただいま準備中です。</p>${previewUrl ? `<p style="margin-top:40px;font:12px/1.8 sans-serif;letter-spacing:.06em">この店舗は停止中のため、お客様にはこの画面が表示されます。<br><a href="${previewUrl}" style="color:#fff">管理者として内容を確認する</a></p>` : ''}</div></body></html>`;
 
 /* ---------- 独自ドメイン ---------- */
 async function checkDomain(domain) {
@@ -353,7 +353,12 @@ async function handle(req, res) {
       if (rest.length === 1) return file(res, path.join(ROOT, 'admin', 'index.html'));
       return file(res, path.join(ROOT, 'admin', ...rest.slice(1)), path.join(ROOT, 'admin'));
     }
-    if (shop.status !== 'active' && !canShop(req, id)) return send(res, 503, closed(shop.name), MIME['.html']);
+    if (shop.status !== 'active') {
+      // 停止中：誰が開いても「準備中」。ログイン中の管理者だけ ?preview=1 で内容を確認できます
+      const admin = canShop(req, id);
+      const preview = admin && (rest.length > 0 || url.searchParams.get('preview') === '1');
+      if (!preview) return send(res, 503, closed(shop.name, admin && rest.length === 0 ? `${pre}/?preview=1` : ''), MIME['.html']);
+    }
     if (rest.length === 0 && !p.endsWith('/')) return send(res, 302, '', undefined, { Location: `${pre}/` });
     if (rest.length === 0) return file(res, path.join(ROOT, 'index.html'));
     if (rest.length === 1 && SITE_FILES.has(rest[0])) return file(res, path.join(ROOT, rest[0]));

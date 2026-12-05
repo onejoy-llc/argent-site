@@ -225,7 +225,7 @@ label.c input{width:18px;height:18px}
   }
   async function toggle(s) {
     const on = s.status === 'active';
-    if (on && !confirm(`「${s.name}」を停止しますか？\nサイトは「準備中」の表示になります（データは残ります）。`)) return;
+    if (on && !confirm(`「${s.name}」を停止しますか？\nサイトは誰が開いても「準備中」の表示になります（データは残ります）。`)) return;
     try { await call('PATCH', `/api/master/shops/${s.id}`, { status: on ? 'suspended' : 'active' }); await load(); } catch (e) { alert(e.message); }
   }
   async function remove(s) {
